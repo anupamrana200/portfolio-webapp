@@ -12,12 +12,13 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const navLinks = [
-    { label: 'About', href: '#about' },
-    { label: 'Skills', href: '#skills' },
-    { label: 'Projects', href: '#projects' },
-    { label: 'Contact', href: '#contact' },
-  ]
+const navLinks = [
+  { label: 'About',     href: '#about'     },
+  { label: 'Skills',    href: '#skills'    },
+  { label: 'Education', href: '#education' },
+  { label: 'Projects',  href: '#projects'  },
+  { label: 'Contact',   href: '#contact'   },
+]
 
   const scrollTo = (href) => {
     setMenuOpen(false)

@@ -105,7 +105,9 @@ export default function Hero({ profile }) {
             className="flex items-center gap-2 text-[#4d6280] hover:text-[#4f9cf9] text-xs uppercase tracking-widest transition-colors duration-200 border-b border-transparent hover:border-[#4f9cf9] pb-0.5">
             <Linkedin size={14} /> LinkedIn
           </a>
-          <a href={`mailto:${profile?.email || 'anupamrana200@gmail.com'}`}
+          <a href={`https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(profile?.email || 'anupamrana200@gmail.com')}&su=${encodeURIComponent('Hello ' + (profile?.name?.split(' ')[0] || 'Anupam'))}`}
+            target="_blank"
+            rel="noreferrer"
             className="flex items-center gap-2 text-[#4d6280] hover:text-[#4f9cf9] text-xs uppercase tracking-widest transition-colors duration-200 border-b border-transparent hover:border-[#4f9cf9] pb-0.5">
             <Mail size={14} /> Email
           </a>
@@ -114,9 +116,9 @@ export default function Hero({ profile }) {
         {/* Stats */}
         <motion.div {...fadeUp(0.6)} className="flex gap-10">
           {[
-            { num: '3+', label: 'Projects' },
-            { num: '8.53', label: 'CGPA' },
-            { num: 'AI', label: 'Focus' },
+            { num: profile?.stat1_value || '3+',   label: profile?.stat1_label || 'Projects' },
+            { num: profile?.stat2_value || '8.53', label: profile?.stat2_label || 'CGPA'     },
+            { num: profile?.stat3_value || 'AI',   label: profile?.stat3_label || 'Focus'    },
           ].map(stat => (
             <div key={stat.label} className="flex flex-col gap-1">
               <span className="font-bold text-3xl text-white tracking-tight"

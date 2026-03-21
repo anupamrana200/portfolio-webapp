@@ -4,10 +4,13 @@ import { useProfile } from '../hooks/useProfile'
 import { useProjects } from '../hooks/useProjects'
 import { supabase } from '../lib/supabase'
 import { toast } from 'react-toastify'
+import { useEducation } from '../hooks/useEducation'
 import {
   LogOut, Save, User, BookOpen,
-  FolderGit2, Mail, Plus, Trash2, X, Shield
+  FolderGit2, Mail, Plus, Trash2, X, Shield, Zap
 } from 'lucide-react'
+
+
 
 const inputCls = "w-full bg-[#060810] border border-[#1e2a3d] focus:border-[#4f9cf9] focus:shadow-[0_0_0_3px_rgba(79,156,249,0.1)] rounded px-4 py-2.5 text-white text-sm font-mono outline-none transition-all duration-200 placeholder:text-[#4d6280]"
 const labelCls = "block text-[10px] text-[#4d6280] uppercase tracking-[0.15em] mb-2"
@@ -28,7 +31,8 @@ export default function Admin() {
   const navigate = useNavigate()
 
   const { profile, updateProfile } = useProfile()
-  const { projects, addProject, deleteProject } = useProjects()
+  const { projects, skills, addProject, deleteProject, updateProject, addSkill, updateSkill, deleteSkill } = useProjects()
+  const { education, addEducation, updateEducation, deleteEducation } = useEducation()
 
   const [pForm, setPForm] = useState({})
   const [aForm, setAForm] = useState({})
@@ -37,10 +41,24 @@ export default function Admin() {
     name: '', date: '', description: '',
     tech: '', github_url: '', live_url: '', emoji: '🗂'
   })
+
+  const [editingProject, setEditingProject] = useState(null)
+  const [editThumb, setEditThumb]           = useState(null)
   const [npThumb, setNpThumb]           = useState(null)
   const [photoFile, setPhotoFile]       = useState(null)
   const [photoPreview, setPhotoPreview] = useState(null)
 
+  const [addingEdu, setAddingEdu]     = useState(false)
+  const [editingEdu, setEditingEdu]   = useState(null)
+  const [neForm, setNeForm] = useState({
+    institution: '', degree: '', field: '',
+    grade: '', start_year: '', end_year: '',
+    location: '', description: ''
+  })
+
+  const [addingSkill, setAddingSkill]   = useState(false)
+  const [editingSkill, setEditingSkill] = useState(null)
+  const [nsForm, setNsForm] = useState({ icon: '', title: '', tags: '' })
   const [secForm, setSecForm] = useState({
     currentPass: '', newEmail: '', newPass: '', confirmPass: ''
   })
@@ -152,6 +170,34 @@ export default function Admin() {
     setAddingProject(false)
   }
 
+  async function handleUpdateProject() {
+  if (!editingProject) return
+  setSaving(true)
+  let thumb_url = editingProject.thumb_url
+  if (editThumb) {
+    const url = await uploadImage(editThumb, 'project-thumbs')
+    if (url) thumb_url = url
+  }
+  const techArray = typeof editingProject.tech === 'string'
+    ? editingProject.tech.split(',').map(t => t.trim()).filter(Boolean)
+    : editingProject.tech
+  const { error } = await updateProject(editingProject.id, {
+    name: editingProject.name,
+    date: editingProject.date,
+    description: editingProject.description,
+    tech: techArray,
+    github_url: editingProject.github_url,
+    live_url: editingProject.live_url,
+    emoji: editingProject.emoji,
+    thumb_url
+  })
+  setSaving(false)
+  if (error) { toast.error('Failed to update project.'); return }
+  toast.success('✓ Project updated!')
+  setEditingProject(null)
+  setEditThumb(null)
+}
+
   async function handleDeleteProject(id) {
     if (!confirm('Delete this project?')) return
     const { error } = await deleteProject(id)
@@ -225,20 +271,93 @@ export default function Admin() {
     setTimeout(() => doLogout(), 1500)
   }
 
+  async function handleAddEducation() {
+    if (!neForm.institution || !neForm.degree) {
+      toast.error('Institution and degree are required.'); return
+    }
+    const { error } = await addEducation({
+      ...neForm,
+      order_index: education.length + 1
+    })
+    if (error) { toast.error('Failed to add education.'); return }
+    toast.success('✓ Education added!')
+    setNeForm({ institution: '', degree: '', field: '', grade: '', start_year: '', end_year: '', location: '', description: '' })
+    setAddingEdu(false)
+  }
+
+  async function handleUpdateEducation() {
+    if (!editingEdu) return
+    const { error } = await updateEducation(editingEdu.id, {
+      institution: editingEdu.institution,
+      degree: editingEdu.degree,
+      field: editingEdu.field,
+      grade: editingEdu.grade,
+      start_year: editingEdu.start_year,
+      end_year: editingEdu.end_year,
+      location: editingEdu.location,
+      description: editingEdu.description
+    })
+    if (error) { toast.error('Failed to update.'); return }
+    toast.success('✓ Education updated!')
+    setEditingEdu(null)
+  }
+
+  async function handleDeleteEducation(id) {
+    if (!confirm('Delete this entry?')) return
+    const { error } = await deleteEducation(id)
+    error ? toast.error('Failed to delete.') : toast.success('✓ Education deleted!')
+  }
+
+  async function handleAddSkill() {
+  if (!nsForm.title) { toast.error('Skill title is required.'); return }
+  const tagsArray = nsForm.tags.split(',').map(t => t.trim()).filter(Boolean)
+  const { error } = await addSkill({
+    icon: nsForm.icon || '🛠',
+    title: nsForm.title,
+    tags: tagsArray,
+    order_index: skills.length + 1
+  })
+  if (error) { toast.error('Failed to add skill.'); return }
+  toast.success('✓ Skill added!')
+  setNsForm({ icon: '', title: '', tags: '' })
+  setAddingSkill(false)
+}
+
+async function handleUpdateSkill() {
+  if (!editingSkill) return
+  const tagsArray = editingSkill.tags_input.split(',').map(t => t.trim()).filter(Boolean)
+  const { error } = await updateSkill(editingSkill.id, {
+    icon: editingSkill.icon,
+    title: editingSkill.title,
+    tags: tagsArray
+  })
+  if (error) { toast.error('Failed to update skill.'); return }
+  toast.success('✓ Skill updated!')
+  setEditingSkill(null)
+}
+
+  async function handleDeleteSkill(id) {
+    if (!confirm('Delete this skill?')) return
+    const { error } = await deleteSkill(id)
+    error ? toast.error('Failed to delete.') : toast.success('✓ Skill deleted!')
+  }
+
   const handleTabSwitch = (tab) => {
     setActiveTab(tab)
     if (tab === 'messages') fetchMessages()
   }
 
-  const navItems = [
-    { id: 'profile',  icon: <User size={15} />,      label: 'Profile'  },
-    { id: 'about',    icon: <BookOpen size={15} />,   label: 'About'    },
-    { id: 'projects', icon: <FolderGit2 size={15} />, label: 'Projects' },
-    { id: 'contact',  icon: <Mail size={15} />,       label: 'Contact'  },
-    { id: 'messages', icon: <Mail size={15} />,       label: 'Messages',
-      badge: messages.filter(m => !m.read).length || null },
-    { id: 'security', icon: <Shield size={15} />,     label: 'Security' },
-  ]
+const navItems = [
+  { id: 'profile',  icon: <User size={15} />,      label: 'Profile'  },
+  { id: 'about',    icon: <BookOpen size={15} />,   label: 'About'    },
+  { id: 'projects', icon: <FolderGit2 size={15} />, label: 'Projects' },
+  { id: 'skills',   icon: <Zap size={15} />,        label: 'Skills'   },
+  { id: 'education', icon: <BookOpen size={15} />,   label: 'Education' },
+  { id: 'contact',  icon: <Mail size={15} />,       label: 'Contact'  },
+  { id: 'messages', icon: <Mail size={15} />,       label: 'Messages',
+    badge: messages.filter(m => !m.read).length || null },
+  { id: 'security', icon: <Shield size={15} />,     label: 'Security' },
+]
 
   // ── Loading ──
   if (authLoading) return (
@@ -427,8 +546,54 @@ export default function Admin() {
                     value={pForm.bio || profile?.bio || ''}
                     onChange={e => setPForm({ ...pForm, bio: e.target.value })} />
                 </div>
+
+                {/* Hero Stats */}
+                <div className="mt-6 pt-6 border-t border-[#1e2a3d]">
+                  <p className="text-white text-xs font-semibold uppercase tracking-widest mb-4">
+                    Hero Stats
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className={labelCls}>Stat 1 Value</label>
+                      <input className={inputCls} placeholder="3+"
+                        value={pForm.stat1_value || profile?.stat1_value || ''}
+                        onChange={e => setPForm({ ...pForm, stat1_value: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Stat 1 Label</label>
+                      <input className={inputCls} placeholder="Projects"
+                        value={pForm.stat1_label || profile?.stat1_label || ''}
+                        onChange={e => setPForm({ ...pForm, stat1_label: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Stat 2 Value</label>
+                      <input className={inputCls} placeholder="8.53"
+                        value={pForm.stat2_value || profile?.stat2_value || ''}
+                        onChange={e => setPForm({ ...pForm, stat2_value: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Stat 2 Label</label>
+                      <input className={inputCls} placeholder="CGPA"
+                        value={pForm.stat2_label || profile?.stat2_label || ''}
+                        onChange={e => setPForm({ ...pForm, stat2_label: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Stat 3 Value</label>
+                      <input className={inputCls} placeholder="AI"
+                        value={pForm.stat3_value || profile?.stat3_value || ''}
+                        onChange={e => setPForm({ ...pForm, stat3_value: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Stat 3 Label</label>
+                      <input className={inputCls} placeholder="Focus"
+                        value={pForm.stat3_label || profile?.stat3_label || ''}
+                        onChange={e => setPForm({ ...pForm, stat3_label: e.target.value })} />
+                    </div>
+                  </div>
+                </div>
+
                 <button onClick={saveProfile} disabled={saving}
-                  className="mt-4 flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] disabled:opacity-50 text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                  className="mt-6 flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] disabled:opacity-50 text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
                   <Save size={13} /> {saving ? 'Saving...' : 'Save Profile'}
                 </button>
               </div>
@@ -525,10 +690,91 @@ export default function Admin() {
                 </div>
               )}
 
+              {/* Edit Project Form */}
+              {editingProject && (
+                <div className={cardCls}>
+                  <h3 className="text-white text-sm font-semibold mb-4 pb-3 border-b border-[#1e2a3d]">
+                    Edit — {editingProject.name}
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    {[
+                      { label: 'Project Name', key: 'name', placeholder: 'My Project' },
+                      { label: 'Date', key: 'date', placeholder: 'Jan 2026' },
+                      { label: 'GitHub URL', key: 'github_url', placeholder: 'https://github.com/...' },
+                      { label: 'Live URL', key: 'live_url', placeholder: 'https://...' },
+                      { label: 'Emoji', key: 'emoji', placeholder: '🗂' },
+                    ].map(f => (
+                      <div key={f.key}>
+                        <label className={labelCls}>{f.label}</label>
+                        <input className={inputCls} placeholder={f.placeholder}
+                          value={editingProject[f.key] || ''}
+                          onChange={e => setEditingProject({ ...editingProject, [f.key]: e.target.value })} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mb-4">
+                    <label className={labelCls}>Description</label>
+                    <textarea className={inputCls + ' resize-none'} rows={3}
+                      placeholder="Short description..."
+                      value={editingProject.description || ''}
+                      onChange={e => setEditingProject({ ...editingProject, description: e.target.value })} />
+                  </div>
+                  <div className="mb-4">
+                    <label className={labelCls}>Tech Stack (comma separated)</label>
+                    <input className={inputCls} placeholder="Python, FastAPI, React..."
+                      value={
+                        Array.isArray(editingProject.tech)
+                          ? editingProject.tech.join(', ')
+                          : editingProject.tech || ''
+                      }
+                      onChange={e => setEditingProject({ ...editingProject, tech: e.target.value })} />
+                  </div>
+                  <div className="mb-5">
+                    <label className={labelCls}>Thumbnail Image</label>
+                    <label className="flex flex-col items-center justify-center border-2 border-dashed border-[#263350] hover:border-[#4f9cf9] rounded-lg p-6 cursor-pointer transition-all duration-200">
+                      {editThumb ? (
+                        <img src={URL.createObjectURL(editThumb)} className="h-32 object-cover rounded" alt="new thumb" />
+                      ) : editingProject.thumb_url ? (
+                        <img src={editingProject.thumb_url} className="h-32 object-cover rounded" alt="current thumb" />
+                      ) : (
+                        <>
+                          <span className="text-2xl mb-2">🖼</span>
+                          <span className="text-[#4d6280] text-xs uppercase tracking-widest">Click to upload thumbnail</span>
+                        </>
+                      )}
+                      <input type="file" accept="image/*" className="hidden"
+                        onChange={e => setEditThumb(e.target.files[0] || null)} />
+                    </label>
+                    {(editThumb || editingProject.thumb_url) && (
+                      <button
+                        onClick={() => { setEditThumb(null); setEditingProject({ ...editingProject, thumb_url: null }) }}
+                        className="mt-2 text-[10px] text-red-400/60 hover:text-red-400 uppercase tracking-widest transition-colors duration-200">
+                        ✕ Remove thumbnail
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={handleUpdateProject} disabled={saving}
+                      className="flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] disabled:opacity-50 text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                      <Save size={13} /> {saving ? 'Saving...' : 'Save Changes'}
+                    </button>
+                    <button onClick={() => { setEditingProject(null); setEditThumb(null) }}
+                      className="flex items-center gap-2 border border-[#1e2a3d] hover:border-[#263350] text-[#8fa3c0] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                      <X size={13} /> Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Projects List */}
               <div className="flex flex-col gap-3">
                 {projects.map(p => (
                   <div key={p.id}
-                    className="bg-[#0c1018] border border-[#1e2a3d] hover:border-[#263350] rounded-xl p-4 flex items-center gap-4 transition-all duration-200">
+                    className={`bg-[#0c1018] border rounded-xl p-4 flex items-center gap-4 transition-all duration-200 ${
+                      editingProject?.id === p.id
+                        ? 'border-[#4f9cf9]/40'
+                        : 'border-[#1e2a3d] hover:border-[#263350]'
+                    }`}>
                     <div className="w-16 h-12 rounded-lg bg-[#141b28] flex items-center justify-center overflow-hidden flex-shrink-0">
                       {p.thumb_url
                         ? <img src={p.thumb_url} className="w-full h-full object-cover" alt={p.name} />
@@ -538,10 +784,21 @@ export default function Admin() {
                       <p className="text-white text-sm font-semibold" style={{ fontFamily: 'Syne, sans-serif' }}>{p.name}</p>
                       <p className="text-[#4d6280] text-xs mt-0.5">{p.date} · {p.tech?.slice(0, 3).join(', ')}{p.tech?.length > 3 ? '...' : ''}</p>
                     </div>
-                    <button onClick={() => handleDeleteProject(p.id)}
-                      className="flex items-center gap-1.5 border border-red-400/30 hover:border-red-400 text-red-400/60 hover:text-red-400 text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
-                      <Trash2 size={12} /> Delete
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingProject({ ...p })
+                          setEditThumb(null)
+                          setAddingProject(false)
+                        }}
+                        className="border border-[#263350] hover:border-[#4f9cf9] text-[#8fa3c0] hover:text-[#4f9cf9] text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
+                        Edit
+                      </button>
+                      <button onClick={() => handleDeleteProject(p.id)}
+                        className="flex items-center gap-1.5 border border-red-400/30 hover:border-red-400 text-red-400/60 hover:text-red-400 text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
+                        <Trash2 size={12} /> Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -573,6 +830,238 @@ export default function Admin() {
                   className="mt-4 flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] disabled:opacity-50 text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
                   <Save size={13} /> {saving ? 'Saving...' : 'Save Contact'}
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── EDUCATION TAB ── */}
+          {activeTab === 'education' && (
+            <div>
+              <h2 className="text-white font-bold text-xl mb-6" style={{ fontFamily: 'Syne, sans-serif' }}>Education</h2>
+
+              {/* Add Button */}
+              <button onClick={() => { setAddingEdu(!addingEdu); setEditingEdu(null) }}
+                className="flex items-center gap-2 bg-[#00e5a0]/10 border border-[#00e5a0]/25 text-[#00e5a0] text-xs uppercase tracking-widest px-5 py-2.5 rounded transition-all duration-200 hover:bg-[#00e5a0]/15 mb-6">
+                {addingEdu ? <><X size={13} /> Cancel</> : <><Plus size={13} /> Add Education</>}
+              </button>
+
+              {/* Add Form */}
+              {addingEdu && (
+                <div className={cardCls}>
+                  <h3 className="text-white text-sm font-semibold mb-4 pb-3 border-b border-[#1e2a3d]">New Education Entry</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    {[
+                      { label: 'Institution', key: 'institution', placeholder: 'University of Calcutta' },
+                      { label: 'Degree', key: 'degree', placeholder: 'B.Tech' },
+                      { label: 'Field of Study', key: 'field', placeholder: 'Computer Science' },
+                      { label: 'Grade / CGPA', key: 'grade', placeholder: 'CGPA: 8.53' },
+                      { label: 'Start Year', key: 'start_year', placeholder: '2023' },
+                      { label: 'End Year', key: 'end_year', placeholder: 'Present' },
+                      { label: 'Location', key: 'location', placeholder: 'Kolkata, West Bengal' },
+                    ].map(f => (
+                      <div key={f.key}>
+                        <label className={labelCls}>{f.label}</label>
+                        <input className={inputCls} placeholder={f.placeholder}
+                          value={neForm[f.key]}
+                          onChange={e => setNeForm({ ...neForm, [f.key]: e.target.value })} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mb-4">
+                    <label className={labelCls}>Description</label>
+                    <textarea className={inputCls + ' resize-none'} rows={3}
+                      placeholder="Brief description..."
+                      value={neForm.description}
+                      onChange={e => setNeForm({ ...neForm, description: e.target.value })} />
+                  </div>
+                  <button onClick={handleAddEducation}
+                    className="flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                    <Plus size={13} /> Add Education
+                  </button>
+                </div>
+              )}
+
+              {/* Edit Form */}
+              {editingEdu && (
+                <div className={cardCls}>
+                  <h3 className="text-white text-sm font-semibold mb-4 pb-3 border-b border-[#1e2a3d]">Edit — {editingEdu.institution}</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    {[
+                      { label: 'Institution', key: 'institution' },
+                      { label: 'Degree', key: 'degree' },
+                      { label: 'Field of Study', key: 'field' },
+                      { label: 'Grade / CGPA', key: 'grade' },
+                      { label: 'Start Year', key: 'start_year' },
+                      { label: 'End Year', key: 'end_year' },
+                      { label: 'Location', key: 'location' },
+                    ].map(f => (
+                      <div key={f.key}>
+                        <label className={labelCls}>{f.label}</label>
+                        <input className={inputCls}
+                          value={editingEdu[f.key] || ''}
+                          onChange={e => setEditingEdu({ ...editingEdu, [f.key]: e.target.value })} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mb-4">
+                    <label className={labelCls}>Description</label>
+                    <textarea className={inputCls + ' resize-none'} rows={3}
+                      value={editingEdu.description || ''}
+                      onChange={e => setEditingEdu({ ...editingEdu, description: e.target.value })} />
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={handleUpdateEducation}
+                      className="flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                      <Save size={13} /> Save Changes
+                    </button>
+                    <button onClick={() => setEditingEdu(null)}
+                      className="flex items-center gap-2 border border-[#1e2a3d] hover:border-[#263350] text-[#8fa3c0] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                      <X size={13} /> Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Education List */}
+              <div className="flex flex-col gap-3">
+                {education.map(edu => (
+                  <div key={edu.id}
+                    className="bg-[#0c1018] border border-[#1e2a3d] hover:border-[#263350] rounded-xl p-4 flex items-center gap-4 transition-all duration-200">
+                    <div className="w-10 h-10 rounded-lg bg-[#141b28] flex items-center justify-center text-xl flex-shrink-0">
+                      🎓
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white text-sm font-semibold truncate" style={{ fontFamily: 'Syne, sans-serif' }}>
+                        {edu.institution}
+                      </p>
+                      <p className="text-[#4d6280] text-xs mt-0.5">
+                        {edu.degree} {edu.field ? `— ${edu.field}` : ''} · {edu.start_year}–{edu.end_year}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => { setEditingEdu({ ...edu }); setAddingEdu(false) }}
+                        className="border border-[#263350] hover:border-[#4f9cf9] text-[#8fa3c0] hover:text-[#4f9cf9] text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
+                        Edit
+                      </button>
+                      <button onClick={() => handleDeleteEducation(edu.id)}
+                        className="flex items-center gap-1.5 border border-red-400/30 hover:border-red-400 text-red-400/60 hover:text-red-400 text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
+                        <Trash2 size={12} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ── SKILLS TAB ── */}
+          {activeTab === 'skills' && (
+            <div>
+              <h2 className="text-white font-bold text-xl mb-6" style={{ fontFamily: 'Syne, sans-serif' }}>Technical Skills</h2>
+
+              {/* Add Skill Button */}
+              <button onClick={() => { setAddingSkill(!addingSkill); setEditingSkill(null) }}
+                className="flex items-center gap-2 bg-[#00e5a0]/10 border border-[#00e5a0]/25 text-[#00e5a0] text-xs uppercase tracking-widest px-5 py-2.5 rounded transition-all duration-200 hover:bg-[#00e5a0]/15 mb-6">
+                {addingSkill ? <><X size={13} /> Cancel</> : <><Plus size={13} /> Add New Skill</>}
+              </button>
+
+              {/* Add Skill Form */}
+              {addingSkill && (
+                <div className={cardCls}>
+                  <h3 className="text-white text-sm font-semibold mb-4 pb-3 border-b border-[#1e2a3d]">New Skill Category</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className={labelCls}>Icon (emoji)</label>
+                      <input className={inputCls} placeholder="🧠"
+                        value={nsForm.icon}
+                        onChange={e => setNsForm({ ...nsForm, icon: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Category Title</label>
+                      <input className={inputCls} placeholder="Generative AI & LLMs"
+                        value={nsForm.title}
+                        onChange={e => setNsForm({ ...nsForm, title: e.target.value })} />
+                    </div>
+                  </div>
+                  <div className="mb-4">
+                    <label className={labelCls}>Tags (comma separated)</label>
+                    <input className={inputCls} placeholder="LangChain, RAG, OpenAI API, ..."
+                      value={nsForm.tags}
+                      onChange={e => setNsForm({ ...nsForm, tags: e.target.value })} />
+                  </div>
+                  <button onClick={handleAddSkill}
+                    className="flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                    <Plus size={13} /> Add Skill
+                  </button>
+                </div>
+              )}
+
+              {/* Edit Skill Form */}
+              {editingSkill && (
+                <div className={cardCls}>
+                  <h3 className="text-white text-sm font-semibold mb-4 pb-3 border-b border-[#1e2a3d]">Edit — {editingSkill.title}</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                      <label className={labelCls}>Icon (emoji)</label>
+                      <input className={inputCls}
+                        value={editingSkill.icon}
+                        onChange={e => setEditingSkill({ ...editingSkill, icon: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>Category Title</label>
+                      <input className={inputCls}
+                        value={editingSkill.title}
+                        onChange={e => setEditingSkill({ ...editingSkill, title: e.target.value })} />
+                    </div>
+                  </div>
+                  <div className="mb-4">
+                    <label className={labelCls}>Tags (comma separated)</label>
+                    <input className={inputCls}
+                      value={editingSkill.tags_input}
+                      onChange={e => setEditingSkill({ ...editingSkill, tags_input: e.target.value })} />
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={handleUpdateSkill}
+                      className="flex items-center gap-2 bg-[#4f9cf9] hover:bg-[#6baeff] text-[#060810] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                      <Save size={13} /> Save Changes
+                    </button>
+                    <button onClick={() => setEditingSkill(null)}
+                      className="flex items-center gap-2 border border-[#1e2a3d] hover:border-[#263350] text-[#8fa3c0] px-6 py-2.5 rounded text-xs uppercase tracking-widest transition-all duration-200">
+                      <X size={13} /> Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Skills List */}
+              <div className="flex flex-col gap-3">
+                {skills.map(s => (
+                  <div key={s.id}
+                    className="bg-[#0c1018] border border-[#1e2a3d] hover:border-[#263350] rounded-xl p-4 flex items-center gap-4 transition-all duration-200">
+                    <div className="w-10 h-10 rounded-lg bg-[#141b28] flex items-center justify-center text-xl flex-shrink-0">
+                      {s.icon || '🛠'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-white text-sm font-semibold" style={{ fontFamily: 'Syne, sans-serif' }}>{s.title}</p>
+                      <p className="text-[#4d6280] text-xs mt-0.5">{s.tags?.slice(0, 4).join(', ')}{s.tags?.length > 4 ? '...' : ''}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => {
+                          setEditingSkill({ ...s, tags_input: s.tags?.join(', ') || '' })
+                          setAddingSkill(false)
+                        }}
+                        className="border border-[#263350] hover:border-[#4f9cf9] text-[#8fa3c0] hover:text-[#4f9cf9] text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
+                        Edit
+                      </button>
+                      <button onClick={() => handleDeleteSkill(s.id)}
+                        className="flex items-center gap-1.5 border border-red-400/30 hover:border-red-400 text-red-400/60 hover:text-red-400 text-xs uppercase tracking-widest px-3 py-2 rounded transition-all duration-200">
+                        <Trash2 size={12} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

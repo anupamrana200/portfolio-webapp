@@ -72,7 +72,7 @@ export default function About({ profile }) {
                   {/* Overlay gradient at bottom */}
                   <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#060810]/80 to-transparent" />
 
-                  {/* Name tag at bottom of photo */}
+                  {/* Name tag at bottom of photo
                   <div className="absolute bottom-4 left-4 right-4">
                     <div className="bg-[#060810]/80 backdrop-blur-sm border border-[#1e2a3d] rounded-lg px-4 py-2.5">
                       <p className="text-white text-sm font-bold" style={{ fontFamily: 'Syne, sans-serif' }}>
@@ -82,21 +82,21 @@ export default function About({ profile }) {
                         {profile?.title || 'AI Engineer'}
                       </p>
                     </div>
-                  </div>
+                  </div> */}
                 </div>
               </div>
 
-              {/* Floating badge */}
+              {/* Floating badge
               <div className="absolute -right-6 top-8 bg-[#141b28] border border-[#263350] rounded-xl px-4 py-3 shadow-xl">
                 <p className="text-[#00e5a0] text-xs font-bold uppercase tracking-wider">CGPA</p>
                 <p className="text-white text-2xl font-black" style={{ fontFamily: 'Syne, sans-serif' }}>8.53</p>
-              </div>
+              </div> */}
 
-              {/* Floating AI badge */}
+              {/* Floating AI badge
               <div className="absolute -left-6 bottom-16 bg-[#141b28] border border-[#263350] rounded-xl px-4 py-3 shadow-xl">
                 <p className="text-[#7b61ff] text-xs font-bold uppercase tracking-wider">Focus</p>
                 <p className="text-white text-sm font-bold" style={{ fontFamily: 'Syne, sans-serif' }}>AI Engineer</p>
-              </div>
+              </div> */}
 
             </div>
           </motion.div>

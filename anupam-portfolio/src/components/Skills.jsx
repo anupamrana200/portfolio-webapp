@@ -8,16 +8,7 @@ const fadeUp = (delay = 0) => ({
 })
 
 export default function Skills({ skills }) {
-  const defaultSkills = [
-    { icon: '🧠', title: 'Generative AI & LLMs', tags: ['LangChain', 'RAG', 'Prompt Engineering', 'OpenAI API', 'Vector Databases', 'Pinecone'] },
-    { icon: '⚙️', title: 'Backend & APIs', tags: ['FastAPI', 'REST APIs', 'Python', 'Java'] },
-    { icon: '🖥️', title: 'Frontend', tags: ['React.js', 'JavaScript ES6+', 'HTML5', 'CSS3', 'Redux Toolkit', 'React Router'] },
-    { icon: '🗄️', title: 'Databases', tags: ['MySQL', 'PostgreSQL', 'Pinecone', 'Appwrite'] },
-    { icon: '🛠️', title: 'Tools & Platforms', tags: ['Git', 'GitHub', 'Vercel', 'Netlify', 'Vite', 'Chrome Extensions'] },
-    { icon: '📐', title: 'CS Fundamentals', tags: ['DSA', 'OOPs', 'DBMS', 'OS', 'Networking'] },
-  ]
-
-  const displaySkills = skills?.length ? skills : defaultSkills
+  if (!skills?.length) return null
 
   return (
     <section id="skills" className="py-28 px-6 md:px-[5%] bg-[#060810]">
@@ -34,30 +25,39 @@ export default function Skills({ skills }) {
         </motion.div>
 
         {/* Skills Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#1e2a3d]">
-          {displaySkills.map((skill, i) => (
+        <div className={`grid gap-px bg-[#1e2a3d] grid-cols-1 md:grid-cols-2 ${
+            skills.length % 3 === 0
+              ? 'lg:grid-cols-3'
+              : skills.length % 2 === 0
+              ? 'lg:grid-cols-2'
+              : 'lg:grid-cols-3'
+          }`}>
+          {skills.map((skill, i) => (
             <motion.div
-              key={skill.title}
+              key={skill.id}
               {...fadeUp(i * 0.08)}
-              className="group bg-[#0c1018] hover:bg-[#111620] p-8 transition-all duration-300 relative overflow-hidden cursor-default">
+              className={`group bg-[#0c1018] hover:bg-[#111620] p-8 transition-all duration-300 relative overflow-hidden cursor-default ${
+                skills.length % 3 === 1 && i === skills.length - 1
+                  ? 'md:col-span-2 lg:col-span-3'
+                  : skills.length % 3 === 2 && i === skills.length - 1
+                  ? 'lg:col-span-1'
+                  : ''
+              }`}>
 
               {/* Top accent line */}
               <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-[#4f9cf9] to-[#7b61ff] scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
 
-              {/* Glow on hover */}
+              {/* Glow */}
               <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
                 style={{ background: 'radial-gradient(circle at 30% 30%, rgba(79,156,249,0.05), transparent 60%)' }} />
 
-              {/* Icon */}
               <span className="text-3xl mb-4 block">{skill.icon}</span>
 
-              {/* Title */}
               <h3 className="text-white font-semibold text-sm mb-4 tracking-wide"
                 style={{ fontFamily: 'Syne, sans-serif' }}>
                 {skill.title}
               </h3>
 
-              {/* Tags */}
               <div className="flex flex-wrap gap-2">
                 {skill.tags?.map(tag => (
                   <span key={tag}

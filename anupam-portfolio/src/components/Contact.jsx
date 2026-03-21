@@ -20,7 +20,8 @@ export default function Contact({ profile }) {
       icon: <Mail size={16} />,
       label: 'Email',
       value: profile?.email || 'anupamrana200@gmail.com',
-      href: `mailto:${profile?.email || 'anupamrana200@gmail.com'}`
+      href: `https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(profile?.email || 'anupamrana200@gmail.com')}&su=${encodeURIComponent('Hello ' + (profile?.name?.split(' ')[0] || 'Anupam'))}`,
+      external: true
     },
     {
       icon: <Phone size={16} />,
@@ -71,7 +72,7 @@ export default function Contact({ profile }) {
 
         {/* Section Header */}
         <motion.div {...fadeUp(0)} className="flex items-center gap-4 mb-16">
-          <span className="text-[#4f9cf9] text-xs tracking-[0.15em] uppercase font-mono">04</span>
+          <span className="text-[#4f9cf9] text-xs tracking-[0.15em] uppercase font-mono">05</span>
           <h2 className="font-bold tracking-tight text-white"
             style={{ fontFamily: 'Syne, sans-serif', fontSize: 'clamp(28px, 3.5vw, 42px)' }}>
             Contact
@@ -98,7 +99,7 @@ export default function Contact({ profile }) {
               {contactLinks.map(link => (
                 <a key={link.label}
                   href={link.href}
-                  target={link.label === 'LinkedIn' || link.label === 'GitHub' ? '_blank' : undefined}
+                  target={link.label === 'LinkedIn' || link.label === 'GitHub' || link.external ? '_blank' : undefined}
                   rel="noreferrer"
                   className="group flex items-center gap-4 py-4 border-b border-[#1e2a3d] hover:border-[#263350] transition-all duration-200">
                   <div className="w-9 h-9 bg-[#141b28] border border-[#1e2a3d] group-hover:border-[#4f9cf9] rounded-lg flex items-center justify-center text-[#4d6280] group-hover:text-[#4f9cf9] transition-all duration-200 flex-shrink-0">

@@ -53,7 +53,7 @@ export default function Projects({ projects }) {
 
         {/* Section Header */}
         <motion.div {...fadeUp(0)} className="flex items-center gap-4 mb-16">
-          <span className="text-[#4f9cf9] text-xs tracking-[0.15em] uppercase font-mono">03</span>
+          <span className="text-[#4f9cf9] text-xs tracking-[0.15em] uppercase font-mono">04</span>
           <h2 className="font-bold tracking-tight text-white"
             style={{ fontFamily: 'Syne, sans-serif', fontSize: 'clamp(28px, 3.5vw, 42px)' }}>
             Projects
