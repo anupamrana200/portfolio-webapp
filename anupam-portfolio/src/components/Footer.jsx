@@ -144,6 +144,7 @@ export default function Footer({ profile }) {
         </div>
       </div>
 
+
     </footer>
   )
 }
